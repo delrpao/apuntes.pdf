@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Apuntes de Historia y Tecnología – Unidad Completa</title>
+    <style>
+        body {
+            font-family: 'Georgia', serif;
+            background: #fdfdfd;
+            color: #222;
+            padding: 40px;
+            line-height: 1.6;
+            position: relative;
+        }
+        h1,h2 { margin-top: 40px; }
+        p { max-width: 800px; }
+        #gameCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            background: transparent;
+        }
+        #textContainer { 
+            position: relative; 
+            z-index: 1;
+            font-family: 'Georgia', serif;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    <div id="textContainer" contenteditable="true">
+        <h1> Apuntes de Historia Social y Tecnología – Unidad 4 Escribe aquí tu titulo...</h1>
+        <p>Escribe tus apuntes aquí, modifica o añade lo que necesites...</p>
+        <h2>Capítulo 2: Ciencia y Tecnología</h2>
+        <p>Agrega tus notas personales...</p>
+        <h2>Capítulo 3: Sociedad Moderna</h2>
+        <p>Continúa escribiendo tus apuntes...</p>
+        <h2>Capítulo 4: Avances recientes</h2>
+        <p>Borra esto: controles del juego: CNTR + ALT + S iniciar en modo normal,  CNTR + ALT + D iniciar modo dificil</p>
+    </div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let width = canvas.width = window.innerWidth;
+let height = canvas.height = window.innerHeight;
+
+let snakeSize = 20;
+let snake = [{ x: Math.floor(width/2/snakeSize)*snakeSize, y: Math.floor(height/2/snakeSize)*snakeSize }];
+let dir = { x: 0, y: 0 };
+let food = { x: Math.floor(Math.random()*(Math.floor(width/snakeSize)))*snakeSize, y: Math.floor(Math.random()*(Math.floor(height/snakeSize)))*snakeSize };
+let running = false;
+let score = 0;
+let highScore = 0;
+let tick = 0;
+let speedTick = 8;
+let hardMode = false;
+
+window.addEventListener('resize', ()=>{
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+    placeFood();
+});
+
+function resetGame(mode){
+    if(score > highScore) highScore = score;
+    score = 0;
+    snake = [{ x: Math.floor(width/2/snakeSize)*snakeSize, y: Math.floor(height/2/snakeSize)*snakeSize }];
+    dir = { x: 0, y: 0 };
+    if(mode === 'normal') { hardMode = false; speedTick = 8; }
+    else if(mode === 'dificil') { hardMode = true; speedTick = 6; }
+    running = true;
+}
+
+let started = false;
+document.addEventListener('keydown', e => {
+    if(e.ctrlKey && e.altKey){
+        if(e.key.toLowerCase() === 's'){ resetGame('normal'); }
+        if(e.key.toLowerCase() === 'd'){ resetGame('dificil'); }
+    }
+
+    if(!running) return;
+
+    switch(e.key){
+        case 'ArrowUp': if(dir.y===0){dir={x:0,y:-snakeSize};} break;
+        case 'ArrowDown': if(dir.y===0){dir={x:0,y:snakeSize};} break;
+        case 'ArrowLeft': if(dir.x===0){dir={x:-snakeSize,y:0};} break;
+        case 'ArrowRight': if(dir.x===0){dir={x:snakeSize,y:0};} break;
+    }
+});
+
+function placeFood(){
+    food.x = Math.floor(Math.random()*(Math.floor(width/snakeSize)))*snakeSize;
+    food.y = Math.floor(Math.random()*(Math.floor(height/snakeSize)))*snakeSize;
+}
+
+function update(){
+    if(!running) return;
+    tick++;
+    if(tick % speedTick !== 0) return;
+
+    let head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+    // Wrap vertical
+    if(head.y < 0) head.y = height - snakeSize;
+    if(head.y >= height) head.y = 0;
+
+    // Colisiones horizontales matan
+    if(head.x < 0 || head.x >= width){ resetGame(hardMode ? 'dificil' : 'normal'); return; }
+
+    // Colisiones consigo mismo
+    for(let i=0;i<snake.length;i++){
+        if(head.x === snake[i].x && head.y === snake[i].y){ resetGame(hardMode ? 'dificil' : 'normal'); return; }
+    }
+
+    snake.unshift(head);
+
+    if(Math.abs(head.x - food.x) < snakeSize && Math.abs(head.y - food.y) < snakeSize){
+        score++;
+        placeFood();
+        if(hardMode && speedTick>2) speedTick--;
+    } else {
+        snake.pop();
+    }
+}
+
+function draw(){
+    ctx.clearRect(0,0,width,height);
+    ctx.fillStyle = 'rgba(34,34,34,0.06)';
+    for(let s of snake){ ctx.fillRect(s.x,s.y,snakeSize,snakeSize); }
+
+    ctx.fillStyle = 'rgba(80,80,80,0.08)';
+    ctx.fillRect(food.x,food.y,snakeSize,snakeSize);
+
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    ctx.font = '16px Georgia';
+    ctx.fillText('P: ' + score, 10, 22);
+    ctx.fillText('R: ' + highScore, 10, 42);
+}
+
+function gameLoop(){
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</body>
+</html>
